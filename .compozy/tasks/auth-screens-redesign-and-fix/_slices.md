@@ -1,0 +1,16 @@
+# Fatias de Entrega (Slices)
+
+**Spec:** [\_spec.md](file:///C:/Projetos/EncurtadorLink/.compozy/tasks/auth-screens-redesign-and-fix/_spec.md)
+
+| Slice | Layer | Depends on | Scope | Spec refs |
+|---|---|---|---|---|
+| **S1 — Design System & Direção (`impeccable`)** | Frontend / Design | — | Executar `impeccable` (`init` + `new-work`): criar `PRODUCT.md` e `DESIGN.md` na raiz do projeto definindo direção visual de redesign completo para `/login` e `/register`, paleta, tipografia, superfícies, tokens de foco e estados, preservando compatibilidade com o dashboard. | `_spec.md` (Parte I, Parte II §4), `_uiux.md` (§1–§5) |
+| **S2 — Fundação Nuxt, Validação, API & Guards** | Frontend / Core | — | Configurar `components: [{ path: '~/components', pathPrefix: false }]` em `frontend/nuxt.config.ts`; criar `frontend/utils/authValidation.ts`; endurecer `frontend/composables/useApi.ts` contra respostas não-JSON e erros de rede; criar `frontend/middleware/auth.ts` e `frontend/middleware/guest.ts`; atualizar `frontend/pages/index.vue` para usar `definePageMeta({ middleware: 'auth' })`; configurar Vitest (`frontend/package.json` + `vitest.config.ts`) e testes `TU-01`..`TU-06`, `TI-07`. | `_spec.md` (Parte II §1–§3), `_dx.md` (§3, §5, §6), `_tests.md` (`TU-01`..`TU-06`, `TI-07`), `CA-01`, `CA-15`, `CA-16` |
+| **S3 — Átomos, Molécula `AuthForm` e Template `AuthShell`** | Frontend / UI | S1, S2 | Ler `impeccable/reference/craft-floor.md` e `vue-best-practices`; refatorar `BaseInput.vue` (`defineModel()`, `useId()`, erro inline, ARIA, toggle de senha), `BaseButton.vue` (`loading`, `aria-busy`, `:focus-visible`), `AuthForm.vue` (corrigir emit com payload, integrar `authValidation`, link `/login` ↔ `/register`), criar `AuthShell.vue` e aplicar estilos do redesign em `assets/css/main.css` sem quebrar classes do dashboard; escrever testes `TI-01`..`TI-06`. | `_dx.md` (§4), `_uiux.md` (§2–§5), `_tests.md` (`TI-01`..`TI-06`), `CA-02`, `CA-04`..`CA-14` |
+| **S4 — Rotas `/login` e `/register` + Verificação E2E/Visual** | Frontend / Pages & QA | S3 | Refatorar `frontend/pages/login.vue` e criar `frontend/pages/register.vue` usando `AuthShell` + `AuthForm` + `definePageMeta({ middleware: 'guest' })`; rodar `npm test` e `npm run generate`; verificar visual e funcionalmente `/login`, `/register` e `/` no browser em desktop (`1280x800`) e mobile (`375x812`) conforme `E2E-01`..`E2E-03`. | `_dx.md` (§2), `_uiux.md` (§2–§5), `_tests.md` (`E2E-01`..`E2E-03`), `CA-01`..`CA-16` |
+
+## Notas de Paralelismo
+- **S1** e **S2** podem rodar **em paralelo** (S1 define `PRODUCT.md` e `DESIGN.md`; S2 corrige `nuxt.config.ts`, `authValidation.ts`, `useApi.ts`, middlewares e setup do Vitest sem dependência visual).
+- **S3** inicia assim que S1 e S2 concluírem, aplicando o sistema visual de S1 sobre os contratos/utilitários de S2.
+- **S4** fecha as páginas `/login` e `/register` e executa a bateria completa de validação (`vitest run`, `nuxt generate` e inspeção visual em desktop e mobile).
+- **Clean Code:** todas as funções/métodos devem respeitar `clean-code-refactoring` (<= 50 linhas, sem linhas em branco internas, nomes claros) e `vue-best-practices` (`<script setup lang="ts">`, `defineModel()`, `useId()`).
