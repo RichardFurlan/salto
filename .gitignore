@@ -1,0 +1,36 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE / Editors
+.vscode/
+**/.idea/
+*.user
+*.suo
+*.DotSettings.user
+
+# Secrets / Certificates / Env
+.env
+.env.*
+!.env.example
+*.pfx
+*.pem
+*.key
+
+# .NET
+**/bin/
+**/obj/
+
+# Node / Nuxt
+node_modules/
+.nuxt/
+.output/
+frontend/dist/
+frontend/.cache/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Go / Loadtest binaries
+loadtest/loadtest*

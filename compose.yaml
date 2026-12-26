@@ -1,0 +1,127 @@
+name: salto
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__Postgres: ${POSTGRES_CONNECTION_STRING}
+      ConnectionStrings__Redis: ${REDIS_CONNECTION_STRING:-redis:6379,abortConnect=false}
+      Salto__PublicBaseUrl: ${PUBLIC_BASE_URL:-http://localhost:8080}
+      Jwt__Issuer: ${JWT_ISSUER:-salto}
+      Jwt__Audience: ${JWT_AUDIENCE:-salto-web}
+      Jwt__Key: ${JWT_KEY:-dev-only-change-me-to-a-long-random-secret-key-32+chars}
+      Jwt__ExpirationMinutes: ${JWT_EXPIRATION_MINUTES:-120}
+      Redis__Enabled: ${REDIS_ENABLED:-true}
+      Redis__ConnectionString: ${REDIS_CONNECTION_STRING:-redis:6379,abortConnect=false}
+      RabbitMq__Enabled: ${RABBITMQ_ENABLED:-true}
+      RabbitMq__HostName: ${RABBITMQ_HOST:-rabbitmq}
+      RabbitMq__Port: ${RABBITMQ_PORT:-5672}
+      RabbitMq__UserName: ${RABBITMQ_USER:-salto}
+      RabbitMq__Password: ${RABBITMQ_PASSWORD:-salto}
+      RabbitMq__VirtualHost: ${RABBITMQ_VHOST:-/}
+      RabbitMq__Exchange: ${RABBITMQ_EXCHANGE:-clicks}
+      RabbitMq__Queue: ${RABBITMQ_QUEUE:-clicks.write}
+      RabbitMq__DeadLetterExchange: ${RABBITMQ_DLX:-clicks.dlx}
+      RabbitMq__DeadLetterQueue: ${RABBITMQ_DLQ:-clicks.dead}
+      RabbitMq__CreateExchange: links.create
+      RabbitMq__CreateQueue: links.create
+      RabbitMq__CreateDeadLetterExchange: links.create.dlx
+      RabbitMq__CreateDeadLetterQueue: links.create.dlq
+      RabbitMq__ResultExchange: links.result
+      RabbitMq__ResultCreatedRoutingKey: links.result.created
+      RabbitMq__ResultFailedRoutingKey: links.result.failed
+      RabbitMq__ResultStatsRoutingKey: links.result.stats
+      RabbitMq__ResultQueue: links.result.api
+    depends_on:
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    expose:
+      - "8080"
+
+  worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: worker
+    environment:
+      DOTNET_ENVIRONMENT: Development
+      ConnectionStrings__Postgres: ${POSTGRES_CONNECTION_STRING}
+      ConnectionStrings__Redis: ${REDIS_CONNECTION_STRING:-redis:6379,abortConnect=false}
+      Worker__PublicBaseUrl: ${PUBLIC_BASE_URL:-http://localhost:8080}
+      RabbitMq__Enabled: ${RABBITMQ_ENABLED:-true}
+      RabbitMq__HostName: ${RABBITMQ_HOST:-rabbitmq}
+      RabbitMq__Port: ${RABBITMQ_PORT:-5672}
+      RabbitMq__UserName: ${RABBITMQ_USER:-salto}
+      RabbitMq__Password: ${RABBITMQ_PASSWORD:-salto}
+      RabbitMq__VirtualHost: ${RABBITMQ_VHOST:-/}
+      RabbitMq__Exchange: ${RABBITMQ_EXCHANGE:-clicks}
+      RabbitMq__Queue: ${RABBITMQ_QUEUE:-clicks.write}
+      RabbitMq__DeadLetterExchange: ${RABBITMQ_DLX:-clicks.dlx}
+      RabbitMq__DeadLetterQueue: ${RABBITMQ_DLQ:-clicks.dead}
+      RabbitMq__Prefetch: ${RABBITMQ_PREFETCH:-200}
+      RabbitMq__BatchSize: ${RABBITMQ_BATCH_SIZE:-200}
+      RabbitMq__CreateExchange: links.create
+      RabbitMq__CreateQueue: links.create
+      RabbitMq__CreateDeadLetterExchange: links.create.dlx
+      RabbitMq__CreateDeadLetterQueue: links.create.dlq
+      RabbitMq__ResultExchange: links.result
+      RabbitMq__ResultCreatedRoutingKey: links.result.created
+      RabbitMq__ResultFailedRoutingKey: links.result.failed
+      RabbitMq__ResultStatsRoutingKey: links.result.stats
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  nginx:
+    build:
+      context: .
+      dockerfile: infra/nginx/Dockerfile
+    depends_on:
+      - api
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:4.1-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-salto}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-salto}
+      RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_VHOST:-/}
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  redis_data:
+  rabbitmq_data:
